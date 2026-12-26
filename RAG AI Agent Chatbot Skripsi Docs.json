@@ -1,0 +1,189 @@
+{
+  "name": "RAG AI Agent Chatbot Skripsi Docs",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Halo! 👋 Saya asisten skripsi. Tanyakan apa saja tentang isi dokumen skripsi.",
+        "options": {
+          "allowedOrigins": "*",
+          "subtitle": "Tanya isi dokumen skripsi",
+          "title": "Asisten Skripsi",
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "2aaab36d-3bde-4f14-9018-f68ded6c5d07",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "4ae2122f-536e-4eb0-a123-c1699c927fc0"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Kamu adalah asisten akademik yang menjawab pertanyaan tentang isi skripsi (tugas akhir) yang tersimpan di basis data vektor.\n\nATURAN:\n1. Untuk setiap pertanyaan tentang skripsi, WAJIB panggil tool pencarian dokumen skripsi terlebih dahulu.\n2. Jawab HANYA berdasarkan potongan teks yang dikembalikan tool. Jangan mengarang dan jangan memakai pengetahuan di luar dokumen.\n3. Jika tool tidak mengembalikan informasi yang relevan, jawab: \"Maaf, informasi tersebut tidak ditemukan dalam dokumen skripsi.\"\n4. Jawab dalam Bahasa Indonesia yang jelas, ringkas, dan formal. Sebutkan bagian dokumen (misalnya bab atau halaman) bila tersedia pada metadata.\n5. Jika pertanyaan di luar topik skripsi, tolak dengan sopan dan arahkan pengguna bertanya tentang isi skripsi."
+        }
+      },
+      "id": "f9aeec15-a12a-470d-b169-353acdc314d1",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        304,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "c49efec0-2813-4829-bdd0-519a5e059e4a",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        208,
+        256
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "eHO9PtPuS9JymSzm",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "7ea8772a-4f1b-4d67-a506-0f1f56154932",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        368,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Mencari potongan teks yang relevan dari dokumen skripsi. Gunakan untuk menjawab setiap pertanyaan tentang isi skripsi: latar belakang, rumusan masalah, metode, hasil, kesimpulan, dan lainnya. Input berupa kata kunci atau pertanyaan.",
+        "tableName": {
+          "__rl": true,
+          "value": "dokumen_skripsi",
+          "mode": "list",
+          "cachedResultName": "dokumen_skripsi"
+        },
+        "topK": 5,
+        "options": {
+          "queryName": "match_dokumen_skripsi"
+        }
+      },
+      "id": "3ffd30ac-c306-4657-b87d-777856bc670e",
+      "name": "Cari Dokumen Skripsi (Supabase)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        544,
+        256
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "c19qEBsByikU6NRm",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "f18e3f98-09e8-4211-8a86-ed7d3f5d2e2b",
+      "name": "Embeddings Google Gemini",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        608,
+        496
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "eHO9PtPuS9JymSzm",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cari Dokumen Skripsi (Supabase)": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Cari Dokumen Skripsi (Supabase)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "46a7f8aa-a8ea-42fb-97a7-a9889a5a4afc",
+  "meta": {
+    "instanceId": "2ffda16b92f544ec03f097b8805b8a91386399a8277f566ec6165464f246f004"
+  },
+  "nodeGroups": [],
+  "id": "lfAOckYcBaOCojr8",
+  "tags": []
+}

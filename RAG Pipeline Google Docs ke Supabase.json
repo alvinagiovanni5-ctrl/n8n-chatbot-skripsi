@@ -1,0 +1,195 @@
+{
+  "name": "RAG Pipeline Google Docs ke Supabase",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "226f4837-4739-479a-99f6-612aa7ff2526",
+      "name": "Mulai Manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1SnLAeHD2_-k0XI-G19FgZ11a26P3Auhss5Fub-6OPhs",
+          "mode": "list",
+          "cachedResultName": "Copy of Panduan Penulisan Ilmiah Tugas Akhir Skripsi",
+          "cachedResultUrl": "https://docs.google.com/document/d/1SnLAeHD2_-k0XI-G19FgZ11a26P3Auhss5Fub-6OPhs/edit?usp=drivesdk"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/plain"
+            }
+          }
+        }
+      },
+      "id": "e3929f13-72e8-42d8-a5aa-1f77994e07a3",
+      "name": "Unduh Google Docs dari Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        256,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "ZBV57RrB04CmYncR",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "dokumen_skripsi",
+          "mode": "list",
+          "cachedResultName": "dokumen_skripsi"
+        },
+        "options": {
+          "queryName": "match_dokumen_skripsi"
+        }
+      },
+      "id": "7cc826fc-92d4-40d7-8ee5-3dc24a614340",
+      "name": "Supabase Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        544,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "c19qEBsByikU6NRm",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "ccdd7678-a105-4df3-89e3-1555665251ce",
+      "name": "Embeddings Google Gemini",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        416,
+        256
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "eHO9PtPuS9JymSzm",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "loader": "textLoader",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "id": "ac556085-c205-49eb-852a-9683707294da",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        640,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "chunkOverlap": 150,
+        "options": {}
+      },
+      "id": "410257ba-31d3-479d-aa77-aad9055f4b4d",
+      "name": "Recursive Character Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        640,
+        448
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Mulai Manual": {
+      "main": [
+        [
+          {
+            "node": "Unduh Google Docs dari Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unduh Google Docs dari Drive": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2655e96d-0b9b-4c96-bb20-3d43890798f7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2ffda16b92f544ec03f097b8805b8a91386399a8277f566ec6165464f246f004"
+  },
+  "nodeGroups": [],
+  "id": "Q4hbDltn0yoRpl3U",
+  "tags": []
+}
